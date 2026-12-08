@@ -15,7 +15,7 @@
     <a href="#-architecture">Architecture</a> •
     <a href="#-tech-stack">Tech Stack</a> •
     <a href="#-security-zero-trust-model">Security</a> •
-    <a href="#-getting-started">Getting Started</a> •
+    <a href="#-how-to-run">How to Run</a> •
     <a href="#-contributing">Contributing</a>
   </p>
 </div>
@@ -99,15 +99,13 @@ NightChat operates on a strict **Zero Trust** principle. The server is considere
 
 ---
 
-## 🚀 Getting Started
+## 🚀 How to Run
 
 ### Prerequisites
-*   [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/)
-*   *(Optional)* [Node.js](https://nodejs.org/) 18+ and [Python](https://www.python.org/) 3.10+ for manual local development.
+*   [Docker](https://www.docker.com/) & [Docker Compose](https://docs.docker.com/compose/) (`docker compose version`)
+*   *(Optional)* [Node.js](https://nodejs.org/) 20+ and [Python](https://www.python.org/) 3.10+ for bare-metal local development
 
-### 🐳 Quick Start (Docker - Recommended)
-
-The fastest way to get NightChat running is via Docker.
+### 🐳 Quick Start (Docker Compose — Recommended)
 
 1.  **Clone the repository:**
     ```bash
@@ -115,35 +113,53 @@ The fastest way to get NightChat running is via Docker.
     cd Django-Project-NightChat
     ```
 
-2.  **Set up environment variables:**
+2.  **Create environment configuration:**
     ```bash
     cp .env.example .env
-    # Edit .env with your specific configurations (e.g., Google OAuth credentials)
+    # Edit .env if you want to add real Google OAuth2 credentials
     ```
 
-3.  **Spin up the infrastructure:**
+3.  **Build and start all services (`db`, `redis`, `backend`, `frontend`):**
     ```bash
-    docker-compose up --build
+    docker compose up --build -d
     ```
 
-    *   **Backend API & WebSockets**: `http://localhost:8000`
-    *   **Frontend UI**: `http://localhost:5173`
+4.  **Apply database migrations:**
+    ```bash
+    docker compose exec backend python manage.py migrate
+    ```
 
-### 💻 Manual Local Development
+5.  **Access the application:**
+    *   **Frontend UI (Nginx + React SPA):** `http://localhost` (port `80`, proxies `/api/` and `/ws/` to backend)
+    *   **Backend API & WebSockets (Daphne ASGI):** `http://localhost:8000` (health check at `http://localhost:8000/health/`)
 
-If you prefer to run the services bare-metal for development:
+6.  **Run tests and linting:**
+    ```bash
+    # Django unit tests (in clean container)
+    docker compose run --rm backend python manage.py test --noinput
+
+    # Full pytest suite (REST API, Models, and WebSockets via Redis)
+    docker compose run --rm backend pytest -v
+
+    # Code style check
+    docker compose run --rm --no-deps backend flake8 .
+
+    # Live end-to-end WebSocket smoke test (with stack running)
+    python scripts/ws_smoke_test.py
+    ```
+
+### 💻 Manual Local Development (Without Docker)
 
 **1. Backend Setup**
 ```bash
 cd server
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv ../.venv
+source ../.venv/bin/activate
 pip install -r requirements.txt
 
-# Run migrations and start the ASGI server
+# Uses SQLite fallback automatically if DATABASE_URL / DB_HOST are unset
 python manage.py migrate
-python manage.py runserver
-# Or optimally: daphne -p 8000 config.asgi:application
+daphne -b 0.0.0.0 -p 8000 config.asgi:application
 ```
 
 **2. Frontend Setup**
@@ -151,6 +167,7 @@ python manage.py runserver
 cd client
 npm install
 npm run dev
+# Dev server runs on http://localhost:5173
 ```
 
 ---
@@ -159,16 +176,17 @@ npm run dev
 
 ```text
 NightChat/
-├── client/                 # React SPA (Vite, Zustand, Tailwind)
-├── server/                 # Django ASGI Application
-│   ├── apps/               # Modular Django apps:
-│   │   ├── accounts/       # User auth, JWT, Google OAuth
-│   │   ├── chat/           # WebSocket consumers, Channels logic
-│   │   └── contacts/       # Roster management
+├── .github/workflows/      # GitHub Actions CI/CD (ci-cd.yml)
+├── client/                 # React SPA + multi-stage Dockerfile & nginx.conf
+├── k8s/                    # Kubernetes manifests (Deployments, Services, HPA, Ingress)
+├── scripts/                # Live WebSocket round-trip smoke test
+├── server/                 # Django ASGI Application + Dockerfile & .flake8
+│   ├── apps/               # Modular Django apps (accounts, chat, contacts)
 │   ├── config/             # Root routing, ASGI/WSGI entrypoints
-│   └── settings/           # Environment-specific settings
-├── docker-compose.yml      # Multi-container orchestration
-└── README.md               # You are here!
+│   └── settings/           # Environment-driven settings (base, dev, prod)
+├── docker-compose.yml      # Multi-container orchestration (db, redis, backend, frontend)
+├── DEVOPS_LOG.md           # Step-by-step DevOps execution & verification log
+└── README.md               # Project documentation & How to Run guide
 ```
 
 ---

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nightchat-config
+  labels:
+    app: nightchat
+data:
+  DJANGO_SETTINGS_MODULE: "settings.prod"
+  DEBUG: "False"
+  ALLOWED_HOSTS: "localhost,127.0.0.1,nightchat.local"
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  REDIS_URL: "redis://redis:6379/0"
+  FRONTEND_URL: "http://nightchat.local"
+  CORS_ALLOWED_ORIGINS: "http://nightchat.local"
+  CSRF_TRUSTED_ORIGINS: "http://nightchat.local"
+  SECURE_SSL_REDIRECT: "False"
+

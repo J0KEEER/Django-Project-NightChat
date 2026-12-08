@@ -1,7 +1,12 @@
 import axios from 'axios';
 
+const resolvedBaseURL =
+  import.meta.env.VITE_API_URL !== undefined
+    ? import.meta.env.VITE_API_URL
+    : (import.meta.env.PROD ? '' : 'http://localhost:8000');
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:8000',
+  baseURL: resolvedBaseURL,
   headers: {
     'Content-Type': 'application/json',
   },

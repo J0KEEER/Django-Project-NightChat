@@ -3,8 +3,9 @@ import base64
 from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
 from django.utils import timezone
-from .models import Conversation, Message, ConversationParticipant
+from .models import Message, ConversationParticipant
 from .presence import set_user_online, set_user_offline
+
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
@@ -12,7 +13,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if self.user.is_anonymous:
             await self.close()
             return
-        
+
         # Subscribe to personal channel
         self.user_room_name = f"user_{self.user.id}"
         await self.channel_layer.group_add(self.user_room_name, self.channel_name)
@@ -51,7 +52,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                         'status': 'offline'
                     }
                 )
-            
+
             # Set presence in Redis
             await self.update_presence(False)
 
@@ -59,7 +60,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
         if text_data:
             data = json.loads(text_data)
             type = data.get('type')
-            
+
             if type == 'message.send':
                 await self.handle_message_send(data)
             elif type == 'presence.heartbeat':
@@ -89,21 +90,17 @@ class ChatConsumer(AsyncWebsocketConsumer):
     async def handle_message_send(self, data):
         conversation_id = data.get('conversation_id')
         content_base64 = data.get('content')
-        
+
         is_member = await self.verify_membership(conversation_id)
         if is_member and content_base64:
-            message = await self.save_message(conversation_id, content_base64)
-            
-            # Late import to avoid circular dependency
-            from .serializers import MessageSerializer
-            serializer = MessageSerializer(message)
-            
+            message_data = await self.save_and_serialize_message(conversation_id, content_base64)
+
             room_name = f"conversation_{conversation_id}"
             await self.channel_layer.group_send(
                 room_name,
                 {
                     'type': 'chat_message',
-                    'message': serializer.data
+                    'message': message_data
                 }
             )
 
@@ -118,7 +115,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
                     'type': 'typing_update',
                     'user_id': str(self.user.id),
                     'conversation_id': str(conversation_id),
-                    'event': data['type'] # typing.start or typing.stop
+                    'event': data['type']  # typing.start or typing.stop
                 }
             )
 
@@ -198,7 +195,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
     @database_sync_to_async
     def update_last_read(self, conversation_id):
         ConversationParticipant.objects.filter(
-            conversation_id=conversation_id, 
+            conversation_id=conversation_id,
             user=self.user
         ).update(last_read_at=timezone.now())
 
@@ -218,3 +215,14 @@ class ChatConsumer(AsyncWebsocketConsumer):
             sender=self.user,
             content=binary_content
         )
+
+    @database_sync_to_async
+    def save_and_serialize_message(self, conversation_id, content_base64):
+        from .serializers import MessageSerializer
+        binary_content = base64.b64decode(content_base64)
+        message = Message.objects.create(
+            conversation_id=conversation_id,
+            sender=self.user,
+            content=binary_content
+        )
+        return MessageSerializer(message).data

@@ -5,6 +5,7 @@ from channels.db import database_sync_to_async
 from urllib.parse import parse_qs
 from apps.accounts.models import User
 
+
 @database_sync_to_async
 def get_user(token_key):
     try:
@@ -34,4 +35,3 @@ class JWTAuthMiddleware:
             scope['user'] = AnonymousUser()
 
         return await self.app(scope, receive, send)
-

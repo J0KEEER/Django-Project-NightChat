@@ -4,6 +4,7 @@ from django.conf import settings
 
 from django.utils import timezone
 
+
 class Conversation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     is_group = models.BooleanField(default=False)

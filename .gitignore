@@ -60,8 +60,12 @@ pytestdebug
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+server/db.sqlite3
 media/
 staticfiles/
+
+# Packaged archives
+*.zip
 
 # Flask stuff:
 instance/

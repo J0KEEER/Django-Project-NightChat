@@ -27,7 +27,12 @@ export const useWebSocket = () => {
       }
     }
 
-    const wsUrl = `ws://localhost:8000/ws/chat/?token=${accessToken}`;
+    const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const defaultWsBase = import.meta.env.PROD
+      ? `${wsProtocol}//${window.location.host}`
+      : 'ws://localhost:8000';
+    const wsBase = import.meta.env.VITE_WS_URL || defaultWsBase;
+    const wsUrl = `${wsBase}/ws/chat/?token=${accessToken}`;
     const socket = new WebSocket(wsUrl);
 
     socket.onopen = () => {

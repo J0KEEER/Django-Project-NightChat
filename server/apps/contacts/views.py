@@ -10,6 +10,7 @@ from google.oauth2.credentials import Credentials
 
 User = get_user_model()
 
+
 class GoogleContactsView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -40,10 +41,10 @@ class GoogleContactsView(APIView):
                 pageSize=100,
                 personFields='names,emailAddresses'
             ).execute()
-            
+
             connections = results.get('connections', [])
             contacts = []
-            
+
             emails_to_check = []
             for person in connections:
                 email_addresses = person.get('emailAddresses', [])
@@ -68,6 +69,7 @@ class GoogleContactsView(APIView):
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
+
 class InviteContactView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -77,8 +79,11 @@ class InviteContactView(APIView):
             return Response({"error": "Email is required"}, status=status.HTTP_400_BAD_REQUEST)
 
         subject = f"Join {request.user.username} on Nightchat!"
-        message = f"Hi,\n\n{request.user.username} has invited you to join Nightchat, a secure E2EE messaging app.\n\nSign up here: {settings.FRONTEND_URL}/register"
-        
+        message = (
+            f"Hi,\n\n{request.user.username} has invited you to join Nightchat, "
+            f"a secure E2EE messaging app.\n\nSign up here: {settings.FRONTEND_URL}/register"
+        )
+
         try:
             send_mail(
                 subject,
