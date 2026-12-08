@@ -151,9 +151,14 @@ node --version && npm --version
 
 ### Check Commands & Results
 - `.venv/bin/python -c "import yaml; data=yaml.safe_load(open('.github/workflows/ci-cd.yml')); print('YAML VALID, jobs:', list(data['jobs'].keys()))"` -> `YAML VALID, jobs: ['backend-lint-test', 'frontend-build', 'docker-build', 'build-and-push']`
-- **Pending User Action:** GitHub secrets setup (`DOCKERHUB_USER`, `DOCKERHUB_TOKEN`), confirmation to untrack `.venv`/`node_modules`/`dist` & push to `main`, and live Actions run confirmation.
+- GitHub Actions Run `48085358183` (`https://github.com/J0KEEER/Django-Project-NightChat/actions/runs/48085358183`) -> **ALL 4 JOBS GREEN (`success`)**:
+  - `Backend Lint & Test (Django + Channels)` — `49s` (PASS)
+  - `Frontend Build (React + Vite)` — `13s` (PASS)
+  - `Docker Image Build Verification` — `55s` (PASS)
+  - `Push Images to Docker Hub` — `1m17s` (PASS; pushed `mridulgupta2911/nightchat-backend:latest` & `mridulgupta2911/nightchat-frontend:latest`)
+- `deploy` job remains intentionally commented out (pending an EC2/VPS server).
 
-**Status:** IN PROGRESS (awaiting user push & secrets)
+**Status:** PASS (CI/CD + Docker Hub Push verified green; optional SSH deploy commented out)
 
 ---
 
