@@ -1,41 +1,20 @@
-version: '3.8'
-
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: chatdb
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-
+      POSTGRES_DB: nightchat
+      POSTGRES_USER: nightchat
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
   redis:
-    image: redis:7.2
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile.dev
-    command: python /app/server/manage.py runserver 0.0.0.0:8000
-    volumes:
-      - .:/app
-    ports:
-      - "8000:8000"
-    environment:
-      - DATABASE_URL=postgres://postgres:postgres@db:5432/chatdb
-      - REDIS_URL=redis://redis:6379/0
-      - DJANGO_SETTINGS_MODULE=settings.dev
-    depends_on:
-      - db
-      - redis
-
+    image: redis:7-alpine
+  backend:
+    build: ./backend
+    env_file: .env
+    depends_on: [db, redis]
+  frontend:
+    build: ./frontend
+    ports: ["80:80"]
+    depends_on: [backend]
 volumes:
-  postgres_data:
-  redis_data:
+  pgdata:
